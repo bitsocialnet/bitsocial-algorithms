@@ -220,8 +220,8 @@ API imagined in advance.
 8. Run a second provider or local implementation and test switching, failure, and state reset.
 9. Draft the stable interface as a BSIP.
 
-Sequence revised 2026-12-09. Seedit moved ahead of the flagship app because it has no unbuilt
-dependencies and gives the interface two independent clients before the BSIP. The flagship For You
+Sequence revised 2026-12-09. Seedit moved ahead of the flagship app because, beyond the
+reference provider itself, it depends on nothing unbuilt (no profiles or follows), and it gives the interface two independent clients before the BSIP. The flagship For You
 tab is planned before that app's public beta, where the app's own plan had listed it after, because
 discovery matters most when a user follows nobody and the network is small; a deterministic provider
 is enough for that.
