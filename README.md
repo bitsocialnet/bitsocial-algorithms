@@ -332,8 +332,9 @@ law.
 7. Add a local or independently operated provider and test real switching.
 8. Use implementation evidence to draft a BSIP for the stable interface only.
 
-Steps 4 and 6 were reordered on 2026-12-09: Seedit goes first, and the flagship For You moved from
-after public beta to before it.
+Sequence revised 2026-12-09: Seedit was added as step 4, the flagship client moved from step 4 to
+step 6, and the local or independent provider and the BSIP moved to steps 7 and 8. The flagship
+For You tab is now planned before the app's public beta; the app's own plan had listed it after.
 
 ## Repository contents
 

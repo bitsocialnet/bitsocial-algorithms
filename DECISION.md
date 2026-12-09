@@ -222,8 +222,9 @@ API imagined in advance.
 
 Sequence revised 2026-12-09. Seedit moved ahead of the flagship app because it has no unbuilt
 dependencies and gives the interface two independent clients before the BSIP. The flagship For You
-moved ahead of public beta because discovery matters most when a user follows nobody and the network
-is small; a deterministic provider is enough for that.
+tab is planned before that app's public beta, where the app's own plan had listed it after, because
+discovery matters most when a user follows nobody and the network is small; a deterministic provider
+is enough for that.
 
 Large-model training is not the first milestone. The first proof is exit: the same client and
 identity can move between a deterministic hosted provider, chronological mode, and another provider
