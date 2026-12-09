@@ -203,6 +203,18 @@ that system, but not a global firehose:
 Candidate coverage is provider provenance, not protocol truth. Providers should disclose which
 communities, time range, graph snapshot, and source classes they cover.
 
+Candidate access, not ranking code, is the likely bottleneck for independent providers. A ranker is
+cheap to write; a frontier requires crawling the network. Providers that must each build their own
+crawl will be few, so a market of algorithms probably needs a shared candidate source that any
+provider can read. Bluesky's feed generators, which rank over a common firehose, are the nearest
+comparison; that the firehose is what made them numerous is our inference, not a sourced finding.
+
+Profiles make this sharper than communities. Communities can be found through public lists.
+Profiles cannot be enumerated from public state until public follows (the profile/follow BSIP) or
+Bitsocial Graph exist. An operator that hosts profile nodes, Forge by default, knows the set it
+hosts, and a third-party provider does not. Whether and how that set, or a candidate stream derived
+from it, is published is an open question in [DECISION.md](DECISION.md).
+
 ---
 
 ## 8. Ranking is not moderation
@@ -257,6 +269,14 @@ No one signal becomes canonical reputation:
 - activity and follows can be farmed;
 - centralized identity checks undermine pseudonymity;
 - AI classifiers introduce model and training-data policy.
+
+Signals also differ in who attests them. A reply, repost, or quote is a separate object signed by
+its own author's key, so a provider can verify it and weigh the key behind it. A vote count is
+attested by the node that tallies it. In an ordinary community that node belongs to the community,
+not to the post's author. On a BSIP-14 profile it is the author's own node, so the author can
+inflate the like count on their own posts. A scorer ranking profile posts should therefore prefer
+replies, reposts, and quotes from distinct keys over like counts. Community vote counts remain
+usable, subject to trust in that community.
 
 Providers should identify their ruleset and expose enough provenance for clients to compare results.
 Bitsocial protocol consensus should not choose one Sybil model for every social surface.

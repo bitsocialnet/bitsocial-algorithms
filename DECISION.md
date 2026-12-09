@@ -155,6 +155,12 @@ Providers may use public liveness, follows, interactions, community roles, moder
 tips, awards, or on-chain signals. These are inputs to a provider policy, not shared reputation
 truth.
 
+Vote counts carry the authority of the node that tallied them. On a BSIP-14 profile that node is
+the author's own, so like counts on profile posts are self-reported. Replies, reposts, and quotes
+are signed by distinct keys and can be verified independently; providers ranking profile posts
+should weigh them above like counts. Counts tallied by an ordinary community's node do not have
+this conflict of interest.
+
 Economic signals can increase attack cost but do not prove personhood or quality. They can be
 wash-traded, purchased, or biased toward wealth. Social signals can be automated or farmed. Identity
 systems can damage pseudonymity. Providers should disclose signal classes and rulesets rather than
@@ -260,3 +266,14 @@ reason about, secure, implement, and revise than a universal remote-job protocol
 - How should paid providers authenticate while preserving pseudonymous use and easy exit?
 - Where should candidate coverage and snapshot provenance live?
 - Which labels are safe to share across providers, and which must remain local?
+- Which transport carries the feed skeleton? Plain HTTP(S) request and response, as Bluesky's
+  `getFeedSkeleton` uses, is the working assumption for prototypes. It is not decided here. The
+  only settled point is that the endpoint is not a method of the node RPC.
+- How do independent providers get candidates without each crawling the network? A shared candidate
+  source that any provider can read would lower the cost of running an alternative, but who operates
+  it and what it covers are unsettled.
+- Until public follows or Bitsocial Graph exist, an operator that hosts profile nodes can enumerate
+  those profiles and other providers cannot. Should a hosting operator publish that set or a
+  candidate stream derived from it? Publishing reduces the default provider's structural advantage.
+  It also hands spammers and scrapers a list of profile addresses, and it is the operator's policy,
+  which this document does not set.

@@ -250,6 +250,25 @@ This proves the Bitsocial-specific architecture and produces the evidence needed
 interface BSIP. Phoenix retrieval/ranking can then be evaluated as one provider implementation,
 using a synthetic or consented dataset and measured against deterministic baselines.
 
+## Why a Phoenix-style ranker is not a 2027 target
+
+Judgement dated 2026-12-09, to be revisited when the facts below change.
+
+Phoenix learns from the viewer's action sequence, including impressions and negative actions such
+as skips, hides, and blocks. Two things it depends on are absent in Bitsocial:
+
+- **No training corpus.** There is no log of impressions or negative actions at any scale. Replies,
+  reposts, and quotes are public signed objects and could be used for training without surveillance.
+  They are positive actions only, and a model trained without impressions cannot learn what a viewer
+  saw and passed over.
+- **Personalization state is client-held by default.** [DECISION.md](../DECISION.md) keeps the
+  action sequence on the client unless the user opts into hosted history, so a provider does not
+  accumulate the logs that training needs.
+
+The pipeline shape transfers; the learned scorer does not yet. The first scorer is deterministic, as
+described above and in [integrations/seedit.md](../integrations/seedit.md), which defers embeddings
+and other models until the deterministic steps work.
+
 ## Sources
 
 - [`xai-org/x-algorithm` at the reviewed release commit](https://github.com/xai-org/x-algorithm/tree/a389166f6cf5da70a286b568c87695d4dcdce3a1)
