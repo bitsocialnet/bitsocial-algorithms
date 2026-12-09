@@ -2,7 +2,7 @@
 
 > **Status:** accepted direction; pre-BSIP and non-normative
 > **Decision date:** 2026-08-13
-> **Last reviewed:** 2026-08-13
+> **Last reviewed:** 2026-12-09
 > **Related research:** [X algorithm release, August 2026](research/x-algorithm-2026.md)
 
 ## Decision
@@ -155,6 +155,13 @@ Providers may use public liveness, follows, interactions, community roles, moder
 tips, awards, or on-chain signals. These are inputs to a provider policy, not shared reputation
 truth.
 
+Vote counts carry the authority of the node that tallied them. On a BSIP-14 profile that node is
+the author's own, so like counts on profile posts are self-reported. Replies, reposts, and quotes
+are signed by distinct keys and can be verified independently; providers ranking profile posts
+should weigh them above like counts. In an ordinary community the tallying node belongs to the
+community's operator, so counts on other authors' posts are not self-reported. They are still only
+as trustworthy as that operator, who can also post there and can misreport any count.
+
 Economic signals can increase attack cost but do not prove personhood or quality. They can be
 wash-traded, purchased, or biased toward wealth. Social signals can be automated or farmed. Identity
 systems can damage pseudonymity. Providers should disclose signal classes and rulesets rather than
@@ -203,12 +210,21 @@ API imagined in advance.
 1. Publish the thesis, this decision, and dated prior-art research.
 2. Prototype a deterministic provider over explicitly configured candidate sources.
 3. Return feed skeletons with algorithm/version, cursor, reasons, and sponsorship fields.
-4. Integrate a profile-based client with a chronological fallback and independently selectable node
-   RPC.
-5. Add client-held impressions and optional ephemeral personalization context.
-6. Operate a first Forge provider without making its endpoint protocol-canonical.
-7. Run a second provider or local implementation and test switching, failure, and state reset.
-8. Draft the stable interface as a BSIP.
+4. Integrate Seedit as the first client: `best` on `/s/all`, falling back to `hot`
+   ([integrations/seedit.md](integrations/seedit.md)). This path depends on communities and votes
+   that exist today, not on profiles or follows.
+5. Operate a first Forge provider without making its endpoint protocol-canonical.
+6. Integrate the profile-based flagship app as the second client, with a chronological fallback and
+   independently selectable node RPC. Its For You tab ships before the app's public beta.
+7. Add client-held impressions and optional ephemeral personalization context.
+8. Run a second provider or local implementation and test switching, failure, and state reset.
+9. Draft the stable interface as a BSIP.
+
+Sequence revised 2026-12-09. Seedit moved ahead of the flagship app because, beyond the reference
+provider itself, it depends on nothing unbuilt (no profiles or follows), and it gives the interface
+two independent clients before the BSIP. The flagship For You tab is planned before that app's
+public beta, where the app's own plan had listed it after, because discovery matters most when a
+user follows nobody and the network is small; a deterministic provider is enough for that.
 
 Large-model training is not the first milestone. The first proof is exit: the same client and
 identity can move between a deterministic hosted provider, chronological mode, and another provider
@@ -252,3 +268,14 @@ reason about, secure, implement, and revise than a universal remote-job protocol
 - How should paid providers authenticate while preserving pseudonymous use and easy exit?
 - Where should candidate coverage and snapshot provenance live?
 - Which labels are safe to share across providers, and which must remain local?
+- Which transport carries the feed skeleton? Plain HTTP(S) request and response, as Bluesky's
+  `getFeedSkeleton` uses, is the working assumption for prototypes. It is not decided here. The
+  only settled point is that the endpoint is not a method of the node RPC.
+- How do independent providers get candidates without each crawling the network? A shared candidate
+  source that any provider can read would lower the cost of running an alternative, but who operates
+  it and what it covers are unsettled.
+- Until public follows or Bitsocial Graph exist, an operator that hosts profile nodes can enumerate
+  those profiles and other providers cannot. Should a hosting operator publish that set or a
+  candidate stream derived from it? Publishing reduces the default provider's structural advantage.
+  It also hands spammers and scrapers a list of profile addresses, and it is the operator's policy,
+  which this document does not set.

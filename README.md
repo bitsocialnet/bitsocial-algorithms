@@ -203,6 +203,18 @@ that system, but not a global firehose:
 Candidate coverage is provider provenance, not protocol truth. Providers should disclose which
 communities, time range, graph snapshot, and source classes they cover.
 
+Candidate access, not ranking code, is the likely bottleneck for independent providers. A ranker is
+cheap to write; a frontier requires crawling the network. Providers that must each build their own
+crawl will be few, so a market of algorithms probably needs a shared candidate source that any
+provider can read. Bluesky's feed generators, which rank over a common firehose, are the nearest
+comparison; that the firehose is what made them numerous is our inference, not a sourced finding.
+
+Profiles make this sharper than communities. Communities can be found through public lists.
+Profiles cannot be enumerated from public state until public follows (the profile/follow BSIP) or
+Bitsocial Graph exist. An operator that hosts profile nodes, Forge by default, knows the set it
+hosts, and a third-party provider does not. Whether and how that set, or a candidate stream derived
+from it, is published is an open question in [DECISION.md](DECISION.md).
+
 ---
 
 ## 8. Ranking is not moderation
@@ -258,6 +270,14 @@ No one signal becomes canonical reputation:
 - centralized identity checks undermine pseudonymity;
 - AI classifiers introduce model and training-data policy.
 
+Signals also differ in who attests them. A reply, repost, or quote is a separate object signed by
+its own author's key, so a provider can verify it and weigh the key behind it. A vote count is
+attested by the node that tallies it. In an ordinary community that node belongs to the community's
+operator, who is usually not the post's author but can be. On a BSIP-14 profile it is the author's own node, so the author can
+inflate the like count on their own posts. A scorer ranking profile posts should therefore prefer
+replies, reposts, and quotes from distinct keys over like counts. Community vote counts remain
+usable, subject to trust in that community.
+
 Providers should identify their ruleset and expose enough provenance for clients to compare results.
 Bitsocial protocol consensus should not choose one Sybil model for every social surface.
 
@@ -302,10 +322,19 @@ law.
 1. Record the cross-client architecture and upstream research.
 2. Define a non-normative feed-skeleton experiment.
 3. Build a deterministic reference provider before attempting a large ML model.
-4. Integrate one profile-based client path with a provider-free chronological fallback.
+4. Integrate Seedit first: `best` on `/s/all` with a `hot` fallback
+   ([integrations/seedit.md](integrations/seedit.md)). It needs no profiles or follows, so it can
+   ship in the first half of 2027.
 5. Run the first hosted provider through Forge without coupling it to profile-node custody.
-6. Add a local or independently operated provider and test real switching.
-7. Use implementation evidence to draft a BSIP for the stable interface only.
+6. Integrate the flagship app as the second client, with a provider-free chronological fallback.
+   Its For You tab ships before the app's public beta, because a new user who follows nobody
+   otherwise opens an empty home feed.
+7. Add a local or independently operated provider and test real switching.
+8. Use implementation evidence to draft a BSIP for the stable interface only.
+
+Sequence revised 2026-12-09: Seedit was added as step 4, the flagship client moved from step 4 to
+step 6, and the local or independent provider and the BSIP moved to steps 7 and 8. The flagship
+For You tab is now planned before the app's public beta; the app's own plan had listed it after.
 
 ## Repository contents
 
