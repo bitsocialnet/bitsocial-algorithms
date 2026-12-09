@@ -158,8 +158,9 @@ truth.
 Vote counts carry the authority of the node that tallied them. On a BSIP-14 profile that node is
 the author's own, so like counts on profile posts are self-reported. Replies, reposts, and quotes
 are signed by distinct keys and can be verified independently; providers ranking profile posts
-should weigh them above like counts. Counts tallied by an ordinary community's node do not have
-this conflict of interest.
+should weigh them above like counts. In an ordinary community the tallying node belongs to the
+community's operator, so counts on other authors' posts are not self-reported. They are still only
+as trustworthy as that operator, who can also post there and can misreport any count.
 
 Economic signals can increase attack cost but do not prove personhood or quality. They can be
 wash-traded, purchased, or biased toward wealth. Social signals can be automated or farmed. Identity

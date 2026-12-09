@@ -272,8 +272,8 @@ No one signal becomes canonical reputation:
 
 Signals also differ in who attests them. A reply, repost, or quote is a separate object signed by
 its own author's key, so a provider can verify it and weigh the key behind it. A vote count is
-attested by the node that tallies it. In an ordinary community that node belongs to the community,
-not to the post's author. On a BSIP-14 profile it is the author's own node, so the author can
+attested by the node that tallies it. In an ordinary community that node belongs to the community's
+operator, who is usually not the post's author but can be. On a BSIP-14 profile it is the author's own node, so the author can
 inflate the like count on their own posts. A scorer ranking profile posts should therefore prefer
 replies, reposts, and quotes from distinct keys over like counts. Community vote counts remain
 usable, subject to trust in that community.
