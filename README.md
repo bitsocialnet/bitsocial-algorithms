@@ -302,10 +302,18 @@ law.
 1. Record the cross-client architecture and upstream research.
 2. Define a non-normative feed-skeleton experiment.
 3. Build a deterministic reference provider before attempting a large ML model.
-4. Integrate one profile-based client path with a provider-free chronological fallback.
+4. Integrate Seedit first: `best` on `/s/all` with a `hot` fallback
+   ([integrations/seedit.md](integrations/seedit.md)). It needs no profiles or follows, so it can
+   ship in the first half of 2027.
 5. Run the first hosted provider through Forge without coupling it to profile-node custody.
-6. Add a local or independently operated provider and test real switching.
-7. Use implementation evidence to draft a BSIP for the stable interface only.
+6. Integrate the flagship app as the second client, with a provider-free chronological fallback.
+   Its For You tab ships before the app's public beta, because a new user who follows nobody
+   otherwise opens an empty home feed.
+7. Add a local or independently operated provider and test real switching.
+8. Use implementation evidence to draft a BSIP for the stable interface only.
+
+Steps 4 and 6 were reordered on 2026-12-09: Seedit goes first, and the flagship For You moved from
+after public beta to before it.
 
 ## Repository contents
 

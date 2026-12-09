@@ -2,7 +2,7 @@
 
 > **Status:** accepted direction; pre-BSIP and non-normative
 > **Decision date:** 2026-08-13
-> **Last reviewed:** 2026-08-13
+> **Last reviewed:** 2026-12-09
 > **Related research:** [X algorithm release, August 2026](research/x-algorithm-2026.md)
 
 ## Decision
@@ -203,12 +203,20 @@ API imagined in advance.
 1. Publish the thesis, this decision, and dated prior-art research.
 2. Prototype a deterministic provider over explicitly configured candidate sources.
 3. Return feed skeletons with algorithm/version, cursor, reasons, and sponsorship fields.
-4. Integrate a profile-based client with a chronological fallback and independently selectable node
-   RPC.
-5. Add client-held impressions and optional ephemeral personalization context.
-6. Operate a first Forge provider without making its endpoint protocol-canonical.
-7. Run a second provider or local implementation and test switching, failure, and state reset.
-8. Draft the stable interface as a BSIP.
+4. Integrate Seedit as the first client: `best` on `/s/all`, falling back to `hot`
+   ([integrations/seedit.md](integrations/seedit.md)). This path depends on communities and votes
+   that exist today, not on profiles or follows.
+5. Operate a first Forge provider without making its endpoint protocol-canonical.
+6. Integrate the profile-based flagship app as the second client, with a chronological fallback and
+   independently selectable node RPC. Its For You tab ships before the app's public beta.
+7. Add client-held impressions and optional ephemeral personalization context.
+8. Run a second provider or local implementation and test switching, failure, and state reset.
+9. Draft the stable interface as a BSIP.
+
+Sequence revised 2026-12-09. Seedit moved ahead of the flagship app because it has no unbuilt
+dependencies and gives the interface two independent clients before the BSIP. The flagship For You
+moved ahead of public beta because discovery matters most when a user follows nobody and the network
+is small; a deterministic provider is enough for that.
 
 Large-model training is not the first milestone. The first proof is exit: the same client and
 identity can move between a deterministic hosted provider, chronological mode, and another provider

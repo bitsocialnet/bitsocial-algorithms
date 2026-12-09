@@ -1,7 +1,7 @@
 # Seedit Integration Note
 
 > **Status:** integration exploration; nothing described here is implemented in Seedit
-> **Date:** 2026-09-25
+> **Date:** 2026-09-25; sequencing updated 2026-12-09
 > **Scope:** how a provider-backed `best` feed sort could fit Seedit, and how it relates to
 > configurable page sorts in pkc-js. Non-normative; follows [DECISION.md](../DECISION.md).
 > **Checked against:** Seedit
@@ -10,6 +10,9 @@
 
 ## Summary
 
+- Seedit is the first client of the reference provider, ahead of the flagship app
+  ([DECISION.md](../DECISION.md), implementation sequence). Target for `best` on `/s/all`: the first
+  half of 2027.
 - Reddit's front-page `best` is personalized and ranks across subreddits. In Seedit that belongs to
   a feed provider, not to pkc-js page sorts.
 - pkc-js page sorts ([pkc-js#73](https://github.com/pkcprotocol/pkc-js/issues/73)) cover ordering
