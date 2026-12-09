@@ -344,6 +344,7 @@ For You tab is now planned before the app's public beta; the app's own plan had 
 | [DECISION.md](DECISION.md) | Accepted architecture direction, pre-BSIP and non-normative |
 | [research/x-algorithm-2026.md](research/x-algorithm-2026.md) | Dated analysis of the 2026 X algorithm release |
 | [integrations/seedit.md](integrations/seedit.md) | Seedit `best` feed via a provider, and how it relates to pkc-js page sorts |
+| [experiments/feed-skeleton-v0.md](experiments/feed-skeleton-v0.md) | Non-normative request and response of the first reference provider |
 
 ## Contributing
 
