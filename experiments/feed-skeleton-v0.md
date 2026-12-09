@@ -11,6 +11,18 @@ implementation can be compared against something concrete. It is not a standard.
 is drafted as a BSIP only after two clients and two providers have used something like it
 (DECISION.md, "BSIP boundary").
 
+## Where v0 fits
+
+v0 is deliberately small: one public scope, one deterministic algorithm, no viewer context. It is
+the foundation for stronger feeds, not a ranker meant to compete with them. What it fixes is the
+boundary those feeds will sit on. The provider returns ordered references; the client loads and
+checks every post through its own RPC or P2P path and applies the user's blocks after the provider's
+order. Because of that boundary, a user can switch providers or turn the provider off without
+changing node or account, and a provider can offer personalized or deliberately engaging ranking,
+including in exchange for usage data the user agrees to share, without being able to insert posts a
+community never accepted. Personal context is not part of v0; how it is added is planned in
+[plans/personalized-feeds.md](../plans/personalized-feeds.md).
+
 ## Transport
 
 Plain HTTP(S) `GET` returning JSON, which is DECISION.md's working assumption. The endpoint is a

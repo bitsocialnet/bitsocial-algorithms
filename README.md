@@ -1,6 +1,7 @@
 # Bitsocial Algorithms
 
-> **Status:** thesis / project exploration — no provider implementation yet.
+> **Status:** thesis and first experiment. A deterministic reference provider and a Seedit client
+> for it are in development and not yet released.
 > **Date:** 2026-08-13
 > **One-liner:** open architecture for user-selectable feed and recommendation providers across
 > Bitsocial clients.
@@ -39,6 +40,38 @@ The short doctrine is:
 
 Bitsocial Forge can operate the first default provider. The architecture must still make Forge one
 provider among many.
+
+### Where this is going
+
+The long-term goal is feed algorithms as strong as Reddit's, Instagram's or TikTok's, including
+personalized feeds and feeds designed to be engaging. The first slice does not attempt that. It
+builds what such feeds need underneath: the feed-skeleton contract
+([experiments/feed-skeleton-v0.md](experiments/feed-skeleton-v0.md)), a pluggable provider, and a
+client that loads and checks every post itself. It is not the finished ranker. The next phase is
+planned in [plans/personalized-feeds.md](plans/personalized-feeds.md).
+
+Personalization is a trade the user chooses. A provider can offer a better, more engaging feed in
+exchange for the user's usage data: the engagement and analytics it uses to train and personalize
+its ranking. The user makes that trade knowingly, with one provider at a time, and can undo it by
+stopping the data, deleting what the provider holds, or leaving for another provider. A user who
+declines keeps that history on their own device, and a provider sees at most what one request needs
+([section 6](#6-portable-personalization)).
+
+Freedom of choice is the core feature. The aim is that a user can turn the provider off and read the
+communities' own `hot` or `new` sorts, switch to another provider, run their own, or pick one from an
+in-app marketplace of providers and RPCs. Centralized platforms do not offer this, because their
+business model depends on owning both the feed and the data behind it.
+
+The provider is separate from the RPC. Forge can host a provider next to Forge RPC and make it the
+default for its users, but choosing a provider stays independent of choosing a node. A user can stay
+on Forge RPC with another provider's algorithm, run their own node and keep Forge's algorithm, or run
+both themselves.
+
+A provider only orders references. The client loads and checks every post itself and applies the
+user's own blocks after the provider's order, so a provider cannot insert a post its community never
+accepted. It also cannot hide what the user asked to see: it decides only what enters its own feed,
+and the communities' own pages, the `hot` and `new` sorts, and other providers still show what it
+leaves out.
 
 ---
 
@@ -345,6 +378,7 @@ For You tab is now planned before the app's public beta; the app's own plan had 
 | [research/x-algorithm-2026.md](research/x-algorithm-2026.md) | Dated analysis of the 2026 X algorithm release |
 | [integrations/seedit.md](integrations/seedit.md) | Seedit `best` feed via a provider, and how it relates to pkc-js page sorts |
 | [experiments/feed-skeleton-v0.md](experiments/feed-skeleton-v0.md) | Non-normative request and response of the first reference provider |
+| [plans/personalized-feeds.md](plans/personalized-feeds.md) | Plan for the next phase: personalized Home `best`, consent, measurement, marketplace, Forge hosting |
 
 ## Contributing
 
