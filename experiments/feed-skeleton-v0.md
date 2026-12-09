@@ -32,9 +32,12 @@ no viewer context, so no personalization input reaches the provider beyond the r
 `best` will later need a scope that carries the subscription list as ephemeral context (mode 3);
 that is deliberately left out of v0.
 
-`algorithm` is the algorithm ID the client asks for. `limit` is the page size, from 1 to 100, 25 by
-default; a provider may return fewer items. `cursor` is omitted on the first page and otherwise
-copied from the previous response.
+`algorithm` is the algorithm ID the client asks for. Algorithm IDs are named by providers and are
+separate from the page sort names of
+[BSIP-3](https://github.com/bitsocialnet/BSIPs/blob/master/BSIPS/bsip-3.md), so the `best`
+algorithm here, which ranks posts across communities, is unrelated to BSIP-3's `best` reply sort.
+`limit` is the page size, from 1 to 100, 25 by default; a provider may return fewer items. `cursor`
+is omitted on the first page and otherwise copied from the previous response.
 
 ## Response
 
