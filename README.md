@@ -52,10 +52,12 @@ planned in [plans/personalized-feeds.md](plans/personalized-feeds.md).
 
 Personalization is a trade the user chooses. A provider can offer a better, more engaging feed in
 exchange for the user's usage data: the engagement and analytics it uses to train and personalize
-its ranking. The user makes that trade knowingly, with one provider at a time, and can undo it by
-stopping the data, deleting what the provider holds, or leaving for another provider. A user who
-declines keeps that history on their own device, and a provider sees at most what one request needs
-([section 6](#6-portable-personalization)).
+its ranking. The user makes that trade knowingly, with one provider at a time, and can end it at any
+time: stop sending data, ask the provider to delete what it holds, or leave for another provider.
+Stopping is immediate because the client controls what it sends; deletion depends on the provider,
+which has to say before the user opts in whether it retrains a model after deleting the data behind
+it. A user who declines keeps that history on their own device, and a provider sees at most what one
+request needs ([section 6](#6-portable-personalization)).
 
 Freedom of choice is the core feature. The aim is that a user can turn the provider off and read the
 communities' own `hot` or `new` sorts, switch to another provider, run their own, or pick one from an

@@ -90,6 +90,9 @@ another. Consent is not written into the account's signed state.
 | Signals | The subscription list and the on-device summary, with each request | Nothing beyond the request | 3 |
 | Hosted history | The above, plus raw impressions and actions in batches | A history under a provider-specific ID, with export, reset, and deletion | 4 |
 
+Taking part in a ranking test is a separate opt-in, available at any level above Off; what a test
+reports and what the provider may keep from it are described in section 6.
+
 Hosted history is the trade described in the README: the user gives a provider usage data, and the
 provider can use it to personalize the feed and to train its ranking. It is the only level at which
 a provider builds up data about the user, and the only one that makes a learned model possible
@@ -102,7 +105,7 @@ manifest as the provider's statement, not as a guarantee. Whether data already u
 is removed when the user deletes their history is part of that statement, and a provider that does
 not retrain after deletion has to say so before the user opts in.
 
-Undoing the trade works the same way at every level. Moving down a level stops sending at once. At
+Ending the trade works the same way at every level. Moving down a level stops sending at once. At
 the hosted level, moving down also sends a deletion request to the provider and records that it was
 sent. Switching providers offers the same deletion at the old provider.
 
@@ -147,6 +150,10 @@ Personal context never goes in the URL, where proxies and logs keep it. A JSON `
 preflight, which v0's `GET` avoided; that is the cost of keeping context out of URLs. `scope=all`
 can stay on v0's `GET`.
 
+Every `v1` request goes over HTTPS: the manifest, personal requests, and the hosted endpoints. A
+client sends no context, hosted ID, or secret to a provider whose address is plain `http://`, except
+a loopback address used for development, and offers only v0 for such a provider.
+
 The client attaches context only to requests for the provider that the consent record names. It
 never sends context to the node RPC, to an indexer, or to any other provider, and it does not send it
 at all at level Off. A request whose scope needs context it does not carry gets a new error,
@@ -156,9 +163,18 @@ The response adds `coverage.uncovered`, the requested communities the ranking co
 `level` tells the provider what it may keep: at `subscriptions` and `signals`, nothing beyond the
 request.
 
+That rules out v0's way of pinning a cursor at those levels, since a stored ranking built from the
+user's context is personal data. There the cursor pins only public data: the snapshot of counts the
+first page was scored against, and a position in the order. The client keeps its context unchanged
+for the life of a cursor and sends it with every page, and because the scorer is deterministic, the
+provider rebuilds the same order from the pinned snapshot and that context, so pages neither repeat
+nor skip posts. At the hosted level the provider may store the ranking itself, as in v0.
+
 The hosted level adds three endpoints, all keyed by the provider-specific ID and authenticated with
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
-`GET /v1/me/export` returns what the provider holds, and `DELETE /v1/me` deletes it.
+`GET /v1/me/export` returns what the provider holds, and `DELETE /v1/me` deletes it. At this level
+`POST /v1/skeleton` also carries the ID, as `context.id`, with the secret in the `Authorization`
+header, so the provider can rank with the history it holds for that ID.
 
 ## 5. Pipeline
 
@@ -171,15 +187,17 @@ The candidates for Home `best` are recent top-level posts from the requested sub
 provider has indexed. Discovery of posts from communities the user does not subscribe to is a
 separate scope, added later, and is not mixed into Home at first. Hydration attaches public counts
 and their recent change, age, community, and author, and joins the request's summary. Filters before
-scoring drop replies, removed and deleted posts, posts older than the window, hidden posts, and posts
-the client reports as already seen, at levels that allow it.
+scoring drop replies, removed and deleted posts, posts older than the window, and hidden posts. At
+the hosted level they also drop posts the stored history shows the user has already seen. Below that
+level no seen list leaves the device, so the client skips posts it has already shown, after the
+provider's order.
 
 The first scorer is a heuristic. It is `best` v1's score plus a community-affinity term and an
 author-affinity term from the summary, minus a penalty for communities and authors the user hides
 from. Its weights are versioned and published with the algorithm. A diversity step then limits how
 many posts from one community or author can appear close together, the role X gives to a separate
-reranker. Selection and cursor pinning work as in v0, and the client still verifies every post and
-applies the user's blocks and content filters last.
+reranker. Selection works as in v0, cursors pin the order as section 4 describes, and the client
+still verifies every post and applies the user's blocks and content filters last.
 
 The learned scorer comes once there is enough consented data, and only from the hosted level. It
 predicts several actions for each candidate (upvote, reply, open, long dwell, hide) and combines them
@@ -199,16 +217,20 @@ answered on a small network, with few users, before `best` becomes a default.
 The main method is interleaving. For Home `best` users who agree to take part, the client merges
 `hot` and `best` into one feed with team-draft interleaving and records which ranker supplied the
 posts the user voted on, replied to, opened, or read at length. The client works out which ranker
-won each session and reports only that result to the provider being tested, so measurement does not
-require the hosted level. Interleaving detects a preference between two rankers with far fewer users than a split test
-(Chapelle, Joachims, Radlinski and Yue, "Large-scale validation and analysis of interleaved search
-evaluation", ACM TOIS, 2012), which is what a small network needs.
+won each session and reports only that result to the provider being tested: which ranker won, or a
+tie, with no user ID, post IDs, times, or dwell. Since a report carries nothing that identifies the
+user, the provider keeps it only as a count for the test, and its manifest says how long it keeps
+those counts. Measurement therefore does not require the hosted level. Interleaving detects a
+preference between two rankers with far fewer users than a split test (Chapelle, Joachims,
+Radlinski and Yue, "Large-scale validation and analysis of interleaved search evaluation", ACM TOIS,
+2012), which is what a small network needs.
 
 A split test between consenting users comes second, for effects that interleaving cannot see, such
-as how often people come back each week and how many posts they open per session. Guardrail metrics
-are watched in both: hides and blocks per impression, the number of distinct communities per page,
-the share of recent posts, and time until the first post loads, since loading each post separately
-has a cost that v0 has not measured yet.
+as how often people come back each week and how many posts they open per session. Those effects need
+results linked to one user across weeks, so a split test runs only with users at the hosted level.
+Guardrail metrics are watched in both: hides and blocks per impression, the number of distinct
+communities per page, the share of recent posts, and time until the first post loads, since loading
+each post separately has a cost that v0 has not measured yet.
 
 The metrics, the decision rule, and the duration are fixed before a test starts. `best` becomes a
 default only if it wins on the main metric without worsening a guardrail, and the results are
@@ -265,12 +287,12 @@ Forge hosting is sequenced after Forge RPC's launch.
 
 ## 9. Order of work
 
-1. Add the manifest to the reference provider. After Forge RPC's launch, have Forge host `/s/all`
-   `best`, which involves no personal data.
+1. Add `GET /v1/manifest` to the reference provider, ahead of the rest of `v1`. After Forge RPC's
+   launch, have Forge host `/s/all` `best`, which involves no personal data.
 2. Record impressions and dwell time in Seedit, on the device only, with a control to clear them, and
    compute the summary.
-3. Add `v1` to the contract and the reference provider: `POST` with context, the consent levels,
-   `coverage.uncovered`, and `consent_required`.
+3. Add the rest of `v1` to the contract and the reference provider: `POST` with context, the
+   consent levels, `coverage.uncovered`, and `consent_required`.
 4. Ship Home `best` at the Subscriptions and Signals levels, with the heuristic scorer and the
    diversity step.
 5. Run the interleaving comparison against `hot`.
@@ -286,8 +308,8 @@ Steps 2 and 3 can proceed in parallel. Step 5 must finish before `best` becomes 
   Subscriptions level suggests? It may need its own level.
 - Should a provider that receives context at the Subscriptions or Signals level be required to sign a
   statement in its manifest, so a breach of it is attributable?
-- Should seen-post lists be sent as CIDs, or in a compact form such as a Bloom filter that hides the
-  exact list?
+- Should the Signals level send a seen list, so the provider can fill pages with unseen posts, and
+  if so as CIDs, or in a compact form such as a Bloom filter that hides the exact list?
 - Should the consent record, the interaction log, and the provider list live in
   bitsocial-react-hooks from the start, so the flagship app does not repeat them?
 - Should Forge's first run ask about personalization up front, or only when the user first opens Home

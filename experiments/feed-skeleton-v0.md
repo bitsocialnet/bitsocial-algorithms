@@ -6,10 +6,10 @@
 > Seedit `best` on `/s/all` ([integrations/seedit.md](../integrations/seedit.md)). Follows
 > [DECISION.md](../DECISION.md), roadmap step 2.
 
-This document describes what one reference provider and one client implement, so that a second
-implementation can be compared against something concrete. It is not a standard. A stable interface
-is drafted as a BSIP only after two clients and two providers have used something like it
-(DECISION.md, "BSIP boundary").
+This document describes what the reference provider implements and what its first client, Seedit, is
+being built to read, so that a second implementation can be compared against something concrete. It
+is not a standard. A stable interface is drafted as a BSIP only after two clients and two providers
+have used something like it (DECISION.md, "BSIP boundary").
 
 ## Where v0 fits
 
@@ -93,7 +93,7 @@ Sponsorship stays in the response and is never written into posts or community r
 `cursor` is opaque and `null` on the last page. It pins the ranking that produced the first page,
 so later pages continue the same order while scores move and an infinite feed neither repeats nor
 skips posts. A provider may expire old rankings; a client that receives `expired_cursor` starts again
-from the first page or stops paging.
+from the first page, skipping posts it already shows, or stops paging.
 
 `coverage` is optional provenance: how many communities and candidate posts the ranking drew from,
 and when the provider last observed their vote counts. It lets a client or reader judge freshness;
@@ -104,8 +104,11 @@ it is not a completeness claim about the network.
 A non-2xx status carries a body of the form `{ "error": { "code": "...", "message": "..." } }`.
 v0 uses `invalid_request` (400), `unknown_algorithm` (400), `unsupported_scope` (400),
 `invalid_cursor` (400), `expired_cursor` (410) and `not_ready` (503, the provider has not sampled
-its candidates yet). On any error, timeout or unreachable provider, Seedit shows its `hot` feed for
-the same communities with a visible notice.
+its candidates yet). If the first page fails, with any error, a timeout or an unreachable provider,
+Seedit shows its `hot` feed for the same communities with a visible notice. Once the feed has loaded,
+Seedit keeps the posts it already shows: it retries a later page after `not_ready` or a network
+failure, starts again from the first page after `expired_cursor` as described above, and on any
+other error ends the feed where it is.
 
 ## Not in v0
 
