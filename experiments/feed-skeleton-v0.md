@@ -4,12 +4,13 @@
 > **Date:** 2026-12-09
 > **Scope:** the smallest request and response a client needs to show a provider-ranked feed, for
 > Seedit `best` on `/s/all` ([integrations/seedit.md](../integrations/seedit.md)). Follows
-> [DECISION.md](../DECISION.md), roadmap step 2.
+> [DECISION.md](../DECISION.md); step 2 of the [roadmap](../README.md#13-roadmap).
 
 This document describes what the reference provider implements and what its first client, Seedit, is
 being built to read, so that a second implementation can be compared against something concrete. It
-is not a standard. A stable interface is drafted as a BSIP only after two clients and two providers
-have used something like it (DECISION.md, "BSIP boundary").
+is not a standard. A BSIP is drafted only after a working reference provider, a real client
+integration, and at least one credible alternative or local implementation exist (DECISION.md, "BSIP
+boundary").
 
 ## Where v0 fits
 
@@ -30,7 +31,8 @@ service of its own and not a method of the node RPC. A client stores the provide
 for example `https://feeds.example`, and every path below is relative to it. The `v0` path segment
 is the version: an incompatible change gets a new path rather than a negotiated flag.
 
-A provider that serves browser clients answers with `Access-Control-Allow-Origin: *`. v0 has no
+A provider that serves browser clients answers with `Access-Control-Allow-Origin: *` on every
+response, including 4xx and 5xx errors, so that a browser client can read the error code. v0 has no
 authentication and no credentials, so requests are CORS simple requests and need no preflight.
 
 ## Request
@@ -77,9 +79,10 @@ to be able to tell which service ordered it (DECISION.md, "Transparency requirem
 
 Each item references one top-level post by `communityAddress` and `commentCid`. v0 carries no
 hydrated content: the client loads and verifies the signed comment and its update through its own
-RPC or P2P path, as it does for any other feed, and drops items that fail to load or verify. Local
-blocks, mutes and content filters apply after the provider's order, and a client may drop items from
-communities outside its own view of the scope.
+RPC or P2P path, as it does for any other feed, and drops items that fail to load or verify, and any
+item whose post belongs to a community other than its `communityAddress`. Local blocks, mutes and
+content filters apply after the provider's order, and a client may drop items whose verified
+community is outside its own view of the scope.
 
 `score` is optional and comparable only within one ranking. `reasons` is optional; each reason has a
 stable machine-readable `code` and may have a human-readable `text`, which a client can show as is
@@ -105,7 +108,7 @@ A non-2xx status carries a body of the form `{ "error": { "code": "...", "messag
 uses `invalid_request` (400), `unknown_algorithm` (400), `unsupported_scope` (400), `invalid_cursor`
 (400), `expired_cursor` (410) and `not_ready` (503, the provider has not sampled its candidates
 yet). If the first page fails, with any error, a timeout or an unreachable provider, Seedit shows
-its `hot` feed with a visible notice. Seedit drops provider items outside the communities on its own
+its `hot` feed with a visible notice. Seedit drops items whose verified community is not on its own
 `/s/all` list, and the `hot` fallback reads that same list, so both draw from one set even when the
 provider's candidates cover more communities. Once the feed has loaded, Seedit keeps the posts it
 already shows. It retries a later page a few times after a network failure, a timeout, a 408 or 429,

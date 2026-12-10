@@ -223,9 +223,9 @@ The main method is interleaving. For Home `best` users who agree to take part, t
 `hot` and `best` into one feed with team-draft interleaving and records which ranker supplied the
 posts the user voted on, replied to, opened, or read at length. At the end of each session the
 client sends the provider being tested one report: which ranker won, or a tie, and for each ranker
-the guardrail counts below, with no user ID, post IDs, times, or dwell. Because the client works out
-the result itself, interleaving does not require the hosted level. A report still arrives from the
-same IP address as the user's feed requests, so a provider could link the two. The provider
+the guardrail measures below, with no user ID, post IDs, timestamps, or dwell. Because the client
+works out the result itself, interleaving does not require the hosted level. A report still arrives
+from the same IP address as the user's feed requests, so a provider could link the two. The provider
 therefore keeps neither the sender's address nor individual reports, only running totals for the
 test, and its manifest says so and how long it keeps them; as with every manifest statement, the
 client cannot verify it. Interleaving detects a preference between two rankers with far fewer users
@@ -236,10 +236,10 @@ A split test between consenting users comes second, for effects that interleavin
 as how often people come back each week and how many posts they open per session. Those effects need
 results linked to one user across weeks, so a split test runs only with users at the hosted level.
 Guardrail metrics are watched in both: hides and blocks per impression, the number of distinct
-communities per page, the share of recent posts, and time until the first post loads, since loading
-each post separately has a cost that v0 has not measured yet. In the interleaving test the client
-counts the first three on the device for the posts each ranker supplied. Time until the first post
-loads cannot be split between rankers in a merged feed, so it comes from the split test.
+communities per page, the share of recent posts, and how long posts take to load, since loading each
+post separately has a cost that v0 has not measured yet. In the interleaving test the client
+measures all four on the device for the posts each ranker supplied, load time as the median from
+request to display, so every guardrail is known when the interleaving comparison ends.
 
 The metrics, the decision rule, and the duration are fixed before a test starts. `best` becomes a
 default only if it wins on the main metric without worsening a guardrail, and the results are
