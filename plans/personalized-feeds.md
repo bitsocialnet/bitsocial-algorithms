@@ -106,8 +106,10 @@ is removed when the user deletes their history is part of that statement, and a 
 not retrain after deletion has to say so before the user opts in.
 
 Ending the trade works the same way at every level. Moving down a level stops sending at once. At
-the hosted level, moving down also sends a deletion request to the provider and records that it was
-sent. Switching providers offers the same deletion at the old provider.
+the hosted level, moving down also sends a deletion request to the provider. The client shows the
+deletion as pending and retries until the provider confirms it, keeping the ID and secret until
+then, since nothing else can delete that history. Switching providers offers the same deletion at
+the old provider.
 
 The hosted level uses an ID that the client generates at random for each provider. It is not derived
 from the user's signing key or address, so the history is not attached to their public identity and
@@ -164,11 +166,13 @@ The response adds `coverage.uncovered`, the requested communities the ranking co
 request.
 
 That rules out v0's way of pinning a cursor at those levels, since a stored ranking built from the
-user's context is personal data. There the cursor pins only public data: the snapshot of counts the
-first page was scored against, and a position in the order. The client keeps its context unchanged
-for the life of a cursor and sends it with every page, and because the scorer is deterministic, the
-provider rebuilds the same order from the pinned snapshot and that context, so pages neither repeat
-nor skip posts. At the hosted level the provider may store the ranking itself, as in v0.
+user's context is personal data. There the cursor pins only public data: an as-of time, which fixes
+the candidate set (the posts the provider had indexed by then), each post's age, and the window; the
+snapshot of counts from that time; and the last post returned, by identity rather than by index. The
+client keeps its context unchanged for the life of a cursor and sends it with every page, and
+because the scorer is deterministic, the provider rebuilds the same order from those inputs and
+continues after that post, so pages neither repeat nor skip posts. At the hosted level the provider
+may store the ranking itself, as in v0.
 
 The hosted level adds three endpoints, all keyed by the provider-specific ID and authenticated with
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
@@ -187,10 +191,11 @@ The candidates for Home `best` are recent top-level posts from the requested sub
 provider has indexed. Discovery of posts from communities the user does not subscribe to is a
 separate scope, added later, and is not mixed into Home at first. Hydration attaches public counts
 and their recent change, age, community, and author, and joins the request's summary. Filters before
-scoring drop replies, removed and deleted posts, posts older than the window, and hidden posts. At
-the hosted level they also drop posts the stored history shows the user has already seen. Below that
-level no seen list leaves the device, so the client skips posts it has already shown, after the
-provider's order.
+scoring drop replies, removed and deleted posts, posts older than the window, and posts from
+communities and authors the summary hides. At the hosted level they also drop posts the user hid and
+posts the stored history shows the user has already seen. Below that level neither per-post hides
+nor a seen list leave the device, so the client skips those posts itself, after the provider's
+order.
 
 The first scorer is a heuristic. It is `best` v1's score plus a community-affinity term and an
 author-affinity term from the summary, minus a penalty for communities and authors the user hides
@@ -216,21 +221,25 @@ answered on a small network, with few users, before `best` becomes a default.
 
 The main method is interleaving. For Home `best` users who agree to take part, the client merges
 `hot` and `best` into one feed with team-draft interleaving and records which ranker supplied the
-posts the user voted on, replied to, opened, or read at length. The client works out which ranker
-won each session and reports only that result to the provider being tested: which ranker won, or a
-tie, with no user ID, post IDs, times, or dwell. Since a report carries nothing that identifies the
-user, the provider keeps it only as a count for the test, and its manifest says how long it keeps
-those counts. Measurement therefore does not require the hosted level. Interleaving detects a
-preference between two rankers with far fewer users than a split test (Chapelle, Joachims,
-Radlinski and Yue, "Large-scale validation and analysis of interleaved search evaluation", ACM TOIS,
-2012), which is what a small network needs.
+posts the user voted on, replied to, opened, or read at length. At the end of each session the
+client sends the provider being tested one report: which ranker won, or a tie, and for each ranker
+the guardrail counts below, with no user ID, post IDs, times, or dwell. Because the client works out
+the result itself, interleaving does not require the hosted level. A report still arrives from the
+same IP address as the user's feed requests, so a provider could link the two. The provider
+therefore keeps neither the sender's address nor individual reports, only running totals for the
+test, and its manifest says so and how long it keeps them; as with every manifest statement, the
+client cannot verify it. Interleaving detects a preference between two rankers with far fewer users
+than a split test (Chapelle, Joachims, Radlinski and Yue, "Large-scale validation and analysis of
+interleaved search evaluation", ACM TOIS, 2012), which is what a small network needs.
 
 A split test between consenting users comes second, for effects that interleaving cannot see, such
 as how often people come back each week and how many posts they open per session. Those effects need
 results linked to one user across weeks, so a split test runs only with users at the hosted level.
 Guardrail metrics are watched in both: hides and blocks per impression, the number of distinct
 communities per page, the share of recent posts, and time until the first post loads, since loading
-each post separately has a cost that v0 has not measured yet.
+each post separately has a cost that v0 has not measured yet. In the interleaving test the client
+counts the first three on the device for the posts each ranker supplied. Time until the first post
+loads cannot be split between rankers in a merged feed, so it comes from the split test.
 
 The metrics, the decision rule, and the duration are fixed before a test starts. `best` becomes a
 default only if it wins on the main metric without worsening a guardrail, and the results are
@@ -316,3 +325,5 @@ Steps 2 and 3 can proceed in parallel. Step 5 must finish before `best` becomes 
   `best`? This plan assumes the latter.
 - What deletion deadline should Forge commit to for hosted history, and does deletion include
   retraining models that used it?
+- How can a user delete a hosted history after losing its ID and secret, for example after clearing
+  storage or losing the device?

@@ -101,14 +101,17 @@ it is not a completeness claim about the network.
 
 ## Errors
 
-A non-2xx status carries a body of the form `{ "error": { "code": "...", "message": "..." } }`.
-v0 uses `invalid_request` (400), `unknown_algorithm` (400), `unsupported_scope` (400),
-`invalid_cursor` (400), `expired_cursor` (410) and `not_ready` (503, the provider has not sampled
-its candidates yet). If the first page fails, with any error, a timeout or an unreachable provider,
-Seedit shows its `hot` feed for the same communities with a visible notice. Once the feed has loaded,
-Seedit keeps the posts it already shows: it retries a later page after `not_ready` or a network
-failure, starts again from the first page after `expired_cursor` as described above, and on any
-other error ends the feed where it is.
+A non-2xx status carries a body of the form `{ "error": { "code": "...", "message": "..." } }`. v0
+uses `invalid_request` (400), `unknown_algorithm` (400), `unsupported_scope` (400), `invalid_cursor`
+(400), `expired_cursor` (410) and `not_ready` (503, the provider has not sampled its candidates
+yet). If the first page fails, with any error, a timeout or an unreachable provider, Seedit shows
+its `hot` feed with a visible notice. Seedit drops provider items outside the communities on its own
+`/s/all` list, and the `hot` fallback reads that same list, so both draw from one set even when the
+provider's candidates cover more communities. Once the feed has loaded, Seedit keeps the posts it
+already shows. It retries a later page a few times after a network failure, a timeout, a 408 or 429,
+or any 5xx status, including `not_ready` and proxy errors without a JSON body; starts again from the
+first page after `expired_cursor`, as described above; and ends the feed where it is after any other
+4xx error or once the retries run out.
 
 ## Not in v0
 
