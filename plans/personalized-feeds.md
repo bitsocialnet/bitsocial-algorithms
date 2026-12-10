@@ -168,14 +168,15 @@ request.
 That rules out v0's way of pinning a cursor at those levels, since a stored ranking built from the
 user's context is personal data. There the cursor pins only public data: an as-of time, which fixes
 the candidate set (the posts the provider had indexed by then), each post's age, and the window; and
-the snapshot of counts from that time. It also carries the place in the order where the last page
-ended, as that post's score and CID rather than an index; the score comes from the user's context,
-but it lives only in the cursor the client holds, not at the provider. The client keeps its context
-unchanged for the life of a cursor and sends it with every page, and because the scorer is
-deterministic, the provider rebuilds the same order from those inputs and continues after that
-place. A post removed, deleted, or filtered as seen since the last page drops out of the rebuilt
-order without moving the place, so pages neither repeat nor skip posts. At the hosted level the
-provider may store the ranking itself, as in v0, and if it rebuilds instead, the same rule applies.
+the snapshot of counts from that time. It also carries the place where the last page ended, as the
+score and CID of that page's lowest-scored post rather than an index; the score comes from the
+user's context, but it lives only in the cursor the client holds, not at the provider. The client
+keeps its context unchanged for the life of a cursor and sends it with every page, and because the
+scorer is deterministic, the provider rebuilds the same order from those inputs and continues after
+that place. A post removed, deleted, or filtered as seen since the last page drops out of the
+rebuilt order without moving the place, so pages neither repeat nor skip posts. At the hosted level
+the provider may store the ranking itself, as in v0, and if it rebuilds instead, the same rule
+applies.
 
 The hosted level adds three endpoints, all keyed by the provider-specific ID and authenticated with
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
@@ -204,8 +205,10 @@ The first scorer is a heuristic. It is `best` v1's score plus a community-affini
 author-affinity term from the summary, minus a penalty for communities and authors the user hides
 from. Its weights are versioned and published with the algorithm. A diversity step then limits how
 many posts from one community or author can appear close together, the role X gives to a separate
-reranker. Selection works as in v0, cursors pin the order as section 4 describes, and the client
-still verifies every post and applies the user's blocks and content filters last.
+reranker. It reorders posts only within a page, so across pages the order stays sorted by score and
+a cursor can mark its place by score (section 4); a post pushed down by diversity can move to the
+end of its page but not to a later one. Selection works as in v0, and the client still verifies
+every post and applies the user's blocks and content filters last.
 
 The learned scorer comes once there is enough consented data, and only from the hosted level. It
 predicts several actions for each candidate (upvote, reply, open, long dwell, hide) and combines them
