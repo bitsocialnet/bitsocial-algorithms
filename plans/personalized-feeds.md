@@ -167,12 +167,15 @@ request.
 
 That rules out v0's way of pinning a cursor at those levels, since a stored ranking built from the
 user's context is personal data. There the cursor pins only public data: an as-of time, which fixes
-the candidate set (the posts the provider had indexed by then), each post's age, and the window; the
-snapshot of counts from that time; and the last post returned, by identity rather than by index. The
-client keeps its context unchanged for the life of a cursor and sends it with every page, and
-because the scorer is deterministic, the provider rebuilds the same order from those inputs and
-continues after that post, so pages neither repeat nor skip posts. At the hosted level the provider
-may store the ranking itself, as in v0.
+the candidate set (the posts the provider had indexed by then), each post's age, and the window; and
+the snapshot of counts from that time. It also carries the place in the order where the last page
+ended, as that post's score and CID rather than an index; the score comes from the user's context,
+but it lives only in the cursor the client holds, not at the provider. The client keeps its context
+unchanged for the life of a cursor and sends it with every page, and because the scorer is
+deterministic, the provider rebuilds the same order from those inputs and continues after that
+place. A post removed, deleted, or filtered as seen since the last page drops out of the rebuilt
+order without moving the place, so pages neither repeat nor skip posts. At the hosted level the
+provider may store the ranking itself, as in v0, and if it rebuilds instead, the same rule applies.
 
 The hosted level adds three endpoints, all keyed by the provider-specific ID and authenticated with
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
