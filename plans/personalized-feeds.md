@@ -164,21 +164,22 @@ at all at level Off. A request whose scope needs context it does not carry gets 
 Every Home feed page includes `coverage.uncovered`, a list of the requested communities outside the
 provider's index. An empty list means the provider covers every requested community.
 
-`level` tells the provider what it may keep: at `subscriptions` and `signals`, nothing beyond the
-request.
+At `subscriptions` and `signals` the provider keeps no personal data beyond the request. The client
+resends the same context with each page. The cursor pins the algorithm version and a public
+snapshot of the candidates, counts and time used to compute ages and the ranking window. The
+provider rebuilds the order by descending score, breaking ties by ascending CID. The cursor holds
+the score and CID of the page's last post before the diversity step (section 5). The next page starts
+strictly after that pair, even if the post has since disappeared. Only the client keeps this
+personalized position between requests.
 
-That rules out v0's way of pinning a cursor at those levels, since a stored ranking built from the
-user's context is personal data. There the cursor pins only public data: an as-of time, which fixes
-the candidate set (the posts the provider had indexed by then), each post's age, and the window; and
-the snapshot of counts from that time. It also carries the place where the last page ended, as the
-score and CID of that page's lowest-scored post rather than an index; the score comes from the
-user's context, but it lives only in the cursor the client holds, not at the provider. The client
-keeps its context unchanged for the life of a cursor and sends it with every page, and because the
-scorer is deterministic, the provider rebuilds the same order from those inputs and continues after
-that place. A post removed, deleted, or filtered as seen since the last page drops out of the
-rebuilt order without moving the place, so pages neither repeat nor skip posts. At the hosted level
-the provider may store the ranking itself, as in v0, and if it rebuilds instead, the same rule
-applies.
+At the hosted level the provider stores the ordered references computed for the first request
+and binds the cursor to that ranking and hosted ID. Each page continues through the stored order.
+New events and model updates affect only a fresh ranking. Deleting hosted history also deletes
+its rankings.
+
+At every level, newly removed, deleted or hidden posts can drop out without shifting the cursor.
+If the provider can no longer reproduce the pinned order, it returns `expired_cursor` as in v0.
+Changing provider or consent level discards the cursor and its saved context on the client.
 
 For an interleaving test the manifest lists `POST /v1/reports`, a public test ID shared by all
 participants, and how long the provider keeps the running totals. The endpoint accepts the test ID
@@ -224,7 +225,7 @@ with weights the provider publishes. Publishing them makes the objective visible
 replies is a different product from one tuned for dwell time. Each candidate is scored on its own, as
 in Phoenix, so a score does not depend on what else is in the batch. "Enough" is decided by
 measurement rather than a fixed number. The learned scorer replaces the heuristic only when it beats
-it on held-out consented data and then in the online comparison in section 6. The research note's
+it on held-out consented data and then in a hosted split test (section 6). The research note's
 judgement that a Phoenix-scale model is not a 2027 target stands until the hosted level has
 produced that data.
 
@@ -233,7 +234,7 @@ produced that data.
 The question is whether Home `best` serves the people who use it better than `hot`, and it has to be
 answered on a small network, with few users, before `best` becomes a default.
 
-The main method is interleaving. When a user opts in, the client takes the subscriptions in the
+The first test uses interleaving. When a user opts in, the client takes the subscriptions in the
 session's first Home `best` request and removes the communities in `coverage.uncovered`. It builds
 the test `hot` feed from those communities alone and limits `best` to the same set before drafting
 posts, attributing wins or measuring guardrails. If coverage is missing, changes during the session
@@ -252,21 +253,36 @@ this policy and how long the provider keeps the totals. The client cannot verify
 
 Interleaving detects a preference between two rankers with far fewer users
 than a split test (Chapelle, Joachims, Radlinski and Yue, "Large-scale validation and analysis of
-interleaved search evaluation", ACM TOIS, 2012), which is what a small network needs.
+interleaved search evaluation", ACM TOIS, 2012), which is useful on a small network. Anyone can
+submit extra reports to the public endpoint, so those totals are advisory. They can help choose
+which changes to test next.
 
 A split test between consenting users comes second, for effects that interleaving cannot see, such
 as how often people come back each week and how many posts they open per session. Those effects need
 results linked to one user across weeks, so a split test runs only with users at the hosted level.
-Guardrail metrics are watched in both: hides and blocks per impression, the number of distinct
+The manifest names the test, the algorithm version and the consent level being evaluated. Only
+hosted IDs active before the announcement are eligible, since clients can create new IDs freely.
+After a separate opt-in the client enrolls through authenticated `POST /v1/events`. The provider
+randomly assigns each enrolled ID to one feed, returns the same assignment on retries and closes
+enrollment before the test starts.
+
+The `best` group uses only the ranking inputs allowed at the level under test. Both groups send
+outcomes and guardrail measures through the same hosted endpoint while enrolled. Withdrawing
+consent ends participation immediately. The provider measures results per enrolled ID, excludes
+all public reports and counts fallbacks to `hot` in the group originally assigned. This tests
+the feeds as users receive them, including any gaps in provider coverage.
+
+Both tests track hides and blocks per impression, the number of distinct
 communities per page, the share of recent posts, and how long posts take to load, since loading each
 post separately has a cost that v0 has not measured yet. In the interleaving test the client
 measures all four on the device for the posts each ranker supplied, load time as the median from
 request to display, so every guardrail is known when the interleaving comparison ends.
 
-The metrics, the decision rule, and the duration are fixed before a test starts. `best` becomes a
-default only if it wins on the main metric without worsening a guardrail, and the results are
-published with the algorithm version they apply to. Engagement is the objective a provider chooses;
-publishing the metric lets users see what a feed is tuned for.
+The metrics, decision rule and duration are fixed before each test starts. Home `best` can become
+the default only for the version and consent level where the hosted split test shows it beats
+`hot` on the main metric without worsening a guardrail. If there are too few participants for a
+conclusive result, `hot` stays the default. The provider publishes both results, including the
+limits of testing only with users who opted into Hosted history.
 
 ## 7. Choosing providers and RPCs in the app
 
@@ -329,10 +345,11 @@ Forge hosting is sequenced after Forge RPC's launch.
    diversity step.
 5. Run the interleaving comparison against `hot`.
 6. Add the provider and RPC list to Seedit's settings.
-7. Add the hosted level at one provider (events, export, deletion), then train and evaluate a learned
-   scorer once its data allows.
+7. Add the hosted level at one provider (events, export, deletion) and run the split test against
+   `hot`. Train and evaluate a learned scorer once enough users have consented to share data.
 
-Steps 2 and 3 can proceed in parallel. Step 5 must finish before `best` becomes a default anywhere.
+Steps 2 and 3 can proceed in parallel. Home `best` stays optional until the split test in step 7
+meets the decision rule in section 6.
 
 ## Open questions
 
