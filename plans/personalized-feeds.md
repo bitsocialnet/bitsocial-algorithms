@@ -210,9 +210,9 @@ posts the stored history shows the user has already seen. Below that level neith
 nor a seen list leave the device, so the client skips those posts itself, after the provider's
 order.
 
-The first scorer is a heuristic. It is `best` v1's score plus a community-affinity term and an
-author-affinity term from the summary, minus a penalty for communities and authors the user hides
-from. Its weights are versioned and published with the algorithm. A diversity step then limits how
+The first scorer starts with `best` v1's score. When the request includes a summary, it adds
+community and author affinity for posts that passed the filters. Without a summary both terms are
+zero. Its weights are versioned and published with the algorithm. A diversity step then limits how
 many posts from one community or author can appear close together, the role X gives to a separate
 reranker. It reorders posts only within a page, so across pages the order stays sorted by score and
 a cursor can mark its place by score (section 4); a post pushed down by diversity can move to the
@@ -262,15 +262,26 @@ as how often people come back each week and how many posts they open per session
 results linked to one user across weeks, so a split test runs only with users at the hosted level.
 The manifest names the test, the algorithm version and the consent level being evaluated. Only
 hosted IDs active before the announcement are eligible, since clients can create new IDs freely.
-After a separate opt-in the client enrolls through authenticated `POST /v1/events`. The provider
-randomly assigns each enrolled ID to one feed, returns the same assignment on retries and closes
-enrollment before the test starts.
+After a separate opt-in the client enrolls through authenticated `POST /v1/events`. At the close
+of enrollment the provider randomly assigns each enrolled ID to one feed. The client retrieves
+its assignment through the same endpoint before showing the test feed.
 
 The `best` group uses only the ranking inputs allowed at the level under test. Both groups send
-outcomes and guardrail measures through the same hosted endpoint while enrolled. Withdrawing
-consent ends participation immediately. The provider measures results per enrolled ID, excludes
-all public reports and counts fallbacks to `hot` in the group originally assigned. This tests
-the feeds as users receive them, including any gaps in provider coverage.
+outcomes and guardrail measures through the same hosted endpoint while enrolled. The provider
+excludes all public reports and counts fallbacks to `hot` in the group originally assigned. This
+tests the feeds as users receive them, including any gaps in provider coverage.
+
+The provider records each group's size at assignment. This count contains no IDs and stays fixed.
+The manifest and opt-in screen disclose how long it is kept.
+Withdrawal stops test reporting immediately. The client sends a withdrawal through `POST /v1/events`
+if the user leaves just the test, or uses `DELETE /v1/me` when deleting hosted history. Either
+removes the individual's test records without reducing the group's original size.
+
+The analysis uses each group's original size as its denominator. Before enrollment the provider
+sets bounds for each per-ID metric. For missing results, including withdrawals, it
+checks whether `best` still wins if every missing `best` result takes the worst allowed value and
+every missing `hot` result the best. If the win or any guardrail depends on a more favorable
+assumption, the test is inconclusive.
 
 Both tests track hides and blocks per impression, the number of distinct
 communities per page, the share of recent posts, and how long posts take to load, since loading each

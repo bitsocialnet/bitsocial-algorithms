@@ -78,11 +78,11 @@ to be able to tell which service ordered it (DECISION.md, "Transparency requirem
 `generatedAt` is the unix time, in seconds, at which the ranking behind this page was computed.
 
 Each item references one top-level post by `communityAddress` and `commentCid`. v0 carries no
-hydrated content: the client loads and verifies the signed comment and its update through its own
-RPC or P2P path, as it does for any other feed, and drops items that fail to load or verify, and any
-item whose post belongs to a community other than its `communityAddress`. Local blocks, mutes and
-content filters apply after the provider's order, and a client may drop items whose verified
-community is outside its own view of the scope.
+hydrated content. The client loads the signed comment and its community-signed update through
+its own RPC or P2P path. It drops the item if either fails to load or verify, if the CID or
+community differs from the reference, or if the verified comment is a reply (it has a `parentCid`
+or `depth > 0`). Local blocks, mutes and content filters apply after the provider's order, and a
+client may drop items whose verified community is outside its own view of the scope.
 
 `score` is optional and comparable only within one ranking. `reasons` is optional; each reason has a
 stable machine-readable `code` and may have a human-readable `text`, which a client can show as is
