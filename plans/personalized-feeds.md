@@ -181,11 +181,12 @@ At every level, newly removed, deleted or hidden posts can drop out without shif
 If the provider can no longer reproduce the pinned order, it returns `expired_cursor` as in v0.
 Changing provider or consent level discards the cursor and its saved context on the client.
 
-For an interleaving test the manifest lists `POST /v1/reports`, a public test ID shared by all
-participants, and how long the provider keeps the running totals. The endpoint accepts the test ID
-and the session result from section 6 as JSON without authentication. Even at the hosted level,
-the client omits cookies, the hosted ID, the secret and all feed context. The client sends a
-report only if the same provider and test are still selected and the level is still above Off.
+For interleaving the manifest lists `POST /v1/reports` and gives each test a public ID bound to
+one algorithm, version and consent level. The provider keeps separate totals per test, declares
+their retention period and never reuses a test ID. The endpoint accepts an active test ID and
+the session result from section 6 as JSON without authentication. The ID reveals which level
+was tested. Even at the hosted level the client omits cookies, the hosted ID, the secret and all
+feed context.
 
 The hosted level adds three endpoints, all keyed by the provider-specific ID and authenticated with
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
@@ -204,11 +205,10 @@ The candidates for Home `best` are recent top-level posts from the requested sub
 provider has indexed. Discovery of posts from communities the user does not subscribe to is a
 separate scope, added later, and is not mixed into Home at first. Hydration attaches public counts
 and their recent change, age, community, and author, and joins the request's summary. Filters before
-scoring drop replies, removed and deleted posts, posts older than the window, and posts from
-communities and authors the summary hides. At the hosted level they also drop posts the user hid and
-posts the stored history shows the user has already seen. Below that level neither per-post hides
-nor a seen list leave the device, so the client skips those posts itself, after the provider's
-order.
+scoring exclude replies and posts that are removed, deleted, pending, rejected or older than the
+window. They also exclude communities and authors the summary hides. At the hosted level they drop
+posts the user hid or has already seen. Below that level neither per-post hides nor a seen list
+leave the device, so the client skips those posts itself, after the provider's order.
 
 The first scorer starts with `best` v1's score. When the request includes a summary, it adds
 community and author affinity for posts that passed the filters. Without a summary both terms are
@@ -216,8 +216,9 @@ zero. Its weights are versioned and published with the algorithm. A diversity st
 many posts from one community or author can appear close together, the role X gives to a separate
 reranker. It reorders posts only within a page, so across pages the order stays sorted by score and
 a cursor can mark its place by score (section 4); a post pushed down by diversity can move to the
-end of its page but not to a later one. Selection works as in v0, and the client still verifies
-every post and applies the user's blocks and content filters last.
+end of its page but not to a later one. The client independently checks each post and its latest
+moderation and edit state as in v0. It excludes posts outside the user's subscriptions and
+applies the user's blocks and content filters.
 
 The learned scorer comes once there is enough consented data, and only from the hosted level. It
 predicts several actions for each candidate (upvote, reply, open, long dwell, hide) and combines them
@@ -234,9 +235,13 @@ produced that data.
 The question is whether Home `best` serves the people who use it better than `hot`, and it has to be
 answered on a small network, with few users, before `best` becomes a default.
 
-The first test uses interleaving. When a user opts in, the client takes the subscriptions in the
-session's first Home `best` request and removes the communities in `coverage.uncovered`. It builds
-the test `hot` feed from those communities alone and limits `best` to the same set before drafting
+The first test uses interleaving. For each page the client checks that the chosen provider, the
+returned algorithm and version, and the user's current consent level match the test they joined.
+If any of these change, the test ends or the user withdraws consent before the report goes out,
+the client discards the comparison. A new test requires its own opt-in.
+
+The client takes the subscriptions in the session's first Home `best` request and removes the
+communities in `coverage.uncovered`. It limits both `hot` and `best` to that set before drafting
 posts, attributing wins or measuring guardrails. If coverage is missing, changes during the session
 or leaves no shared communities, the client discards the comparison and sends no report. It does
 the same if the feed falls back to `hot`. Ordinary `hot` and the fallback still use all subscriptions.

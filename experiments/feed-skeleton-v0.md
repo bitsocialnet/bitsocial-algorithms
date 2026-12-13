@@ -81,8 +81,13 @@ Each item references one top-level post by `communityAddress` and `commentCid`. 
 hydrated content. The client loads the signed comment and its community-signed update through
 its own RPC or P2P path. It drops the item if either fails to load or verify, if the CID or
 community differs from the reference, or if the verified comment is a reply (it has a `parentCid`
-or `depth > 0`). Local blocks, mutes and content filters apply after the provider's order, and a
-client may drop items whose verified community is outside its own view of the scope.
+or `depth > 0`).
+
+The client checks the latest verified moderation and edit state before display and on subsequent
+updates. It excludes removed (`removed: true`), author-deleted (`edit.deleted: true`), pending
+(`pendingApproval: true`) and rejected (`approved: false`) posts. Ordinary posts can omit
+`approved`. Local blocks, mutes and content filters apply after the provider's order, and a client
+may drop items whose verified community is outside its own view of the scope.
 
 `score` is optional and comparable only within one ranking. `reasons` is optional; each reason has a
 stable machine-readable `code` and may have a human-readable `text`, which a client can show as is
