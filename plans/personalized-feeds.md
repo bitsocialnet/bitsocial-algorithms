@@ -39,7 +39,7 @@ The request keeps the algorithm name `best` and adds a `home` scope. Personal te
 it a new version of `best`, and the version is shown with the feed, as in v0.
 
 A provider ranks only what it has indexed, and a user's subscriptions may include communities
-outside its coverage. The provider should report them in the response (section 4), and Seedit should
+outside its coverage. The provider lists them in the response (section 4), and Seedit should
 say how many of the user's communities the ranking left out rather than leave them silently missing.
 A later option is for the client to send references it already loaded from those communities' pages
 so the provider can score them too.
@@ -90,8 +90,8 @@ another. Consent is not written into the account's signed state.
 | Signals | The subscription list and the on-device summary, with each request | Nothing beyond the request | 3 |
 | Hosted history | The above, plus raw impressions and actions in batches | A history under a provider-specific ID, with export, reset, and deletion | 4 |
 
-Taking part in a ranking test is a separate opt-in, available at any level above Off; what a test
-reports and what the provider may keep from it are described in section 6.
+Each ranking test requires a separate opt-in. Users at any level above Off can take part in
+interleaving. Only users with Hosted history can join the later split test (section 6).
 
 Hosted history is the trade described in the README: the user gives a provider usage data, and the
 provider can use it to personalize the feed and to train its ranking. It is the only level at which
@@ -152,7 +152,7 @@ Personal context never goes in the URL, where proxies and logs keep it. A JSON `
 preflight, which v0's `GET` avoided; that is the cost of keeping context out of URLs. `scope=all`
 can stay on v0's `GET`.
 
-Every `v1` request goes over HTTPS: the manifest, personal requests, and the hosted endpoints. A
+Every `v1` request goes over HTTPS, including the manifest, test reports and hosted endpoints. A
 client sends no context, hosted ID, or secret to a provider whose address is plain `http://`, except
 a loopback address used for development, and offers only v0 for such a provider.
 
@@ -161,7 +161,9 @@ never sends context to the node RPC, to an indexer, or to any other provider, an
 at all at level Off. A request whose scope needs context it does not carry gets a new error,
 `consent_required` (403), and the client falls back to `hot`.
 
-The response adds `coverage.uncovered`, the requested communities the ranking could not include.
+Every Home feed page includes `coverage.uncovered`, a list of the requested communities outside the
+provider's index. An empty list means the provider covers every requested community.
+
 `level` tells the provider what it may keep: at `subscriptions` and `signals`, nothing beyond the
 request.
 
@@ -177,6 +179,12 @@ that place. A post removed, deleted, or filtered as seen since the last page dro
 rebuilt order without moving the place, so pages neither repeat nor skip posts. At the hosted level
 the provider may store the ranking itself, as in v0, and if it rebuilds instead, the same rule
 applies.
+
+For an interleaving test the manifest lists `POST /v1/reports`, a public test ID shared by all
+participants, and how long the provider keeps the running totals. The endpoint accepts the test ID
+and the session result from section 6 as JSON without authentication. Even at the hosted level,
+the client omits cookies, the hosted ID, the secret and all feed context. The client sends a
+report only if the same provider and test are still selected and the level is still above Off.
 
 The hosted level adds three endpoints, all keyed by the provider-specific ID and authenticated with
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
@@ -225,16 +233,24 @@ produced that data.
 The question is whether Home `best` serves the people who use it better than `hot`, and it has to be
 answered on a small network, with few users, before `best` becomes a default.
 
-The main method is interleaving. For Home `best` users who agree to take part, the client merges
-`hot` and `best` into one feed with team-draft interleaving and records which ranker supplied the
-posts the user voted on, replied to, opened, or read at length. At the end of each session the
-client sends the provider being tested one report: which ranker won, or a tie, and for each ranker
-the guardrail measures below, with no user ID, post IDs, timestamps, or dwell. Because the client
-works out the result itself, interleaving does not require the hosted level. A report still arrives
-from the same IP address as the user's feed requests, so a provider could link the two. The provider
-therefore keeps neither the sender's address nor individual reports, only running totals for the
-test, and its manifest says so and how long it keeps them; as with every manifest statement, the
-client cannot verify it. Interleaving detects a preference between two rankers with far fewer users
+The main method is interleaving. When a user opts in, the client takes the subscriptions in the
+session's first Home `best` request and removes the communities in `coverage.uncovered`. It builds
+the test `hot` feed from those communities alone and limits `best` to the same set before drafting
+posts, attributing wins or measuring guardrails. If coverage is missing, changes during the session
+or leaves no shared communities, the client discards the comparison and sends no report. It does
+the same if the feed falls back to `hot`. Ordinary `hot` and the fallback still use all subscriptions.
+
+The client merges the two feeds with team-draft interleaving and records which ranker supplied
+the posts the user voted on, replied to, opened or read at length. At the end of a completed
+comparison the client sends one report to `POST /v1/reports` with the test ID, the winning ranker
+or a tie, and each ranker's guardrail measures. It omits user IDs, post IDs, timestamps and dwell
+times. Computing the result on the device lets users participate without Hosted history.
+
+The provider could still link a report to a feed request by IP address. It keeps only running
+totals for the test and discards the sender's address and individual report. The manifest states
+this policy and how long the provider keeps the totals. The client cannot verify either claim.
+
+Interleaving detects a preference between two rankers with far fewer users
 than a split test (Chapelle, Joachims, Radlinski and Yue, "Large-scale validation and analysis of
 interleaved search evaluation", ACM TOIS, 2012), which is what a small network needs.
 
@@ -306,8 +322,9 @@ Forge hosting is sequenced after Forge RPC's launch.
    launch, have Forge host `/s/all` `best`, which involves no personal data.
 2. Record impressions and dwell time in Seedit, on the device only, with a control to clear them, and
    compute the summary.
-3. Add the rest of `v1` to the contract and the reference provider: `POST` with context, the
-   consent levels, `coverage.uncovered`, and `consent_required`.
+3. Add `POST /v1/skeleton` with context, the consent levels, `coverage.uncovered` and
+   `consent_required` to the contract and reference provider. Add `POST /v1/reports` and its
+   manifest entry for interleaving.
 4. Ship Home `best` at the Subscriptions and Signals levels, with the heuristic scorer and the
    diversity step.
 5. Run the interleaving comparison against `hot`.
@@ -319,8 +336,7 @@ Steps 2 and 3 can proceed in parallel. Step 5 must finish before `best` becomes 
 
 ## Open questions
 
-- Is the summary in section 2 the right amount of context, or does it reveal more than the
-  Subscriptions level suggests? It may need its own level.
+- Does the summary in section 2 reveal more than users expect when they choose the Signals level?
 - Should a provider that receives context at the Subscriptions or Signals level be required to sign a
   statement in its manifest, so a breach of it is attributable?
 - Should the Signals level send a seen list, so the provider can fill pages with unseen posts, and
