@@ -288,11 +288,12 @@ checks whether `best` still wins if every missing `best` result takes the worst 
 every missing `hot` result the best. If the win or any guardrail depends on a more favorable
 assumption, the test is inconclusive.
 
-Both tests track hides and blocks per impression, the number of distinct
-communities per page, the share of recent posts, and how long posts take to load, since loading each
-post separately has a cost that v0 has not measured yet. In the interleaving test the client
-measures all four on the device for the posts each ranker supplied, load time as the median from
-request to display, so every guardrail is known when the interleaving comparison ends.
+Both tests track distinct communities per page, the share of recent posts, hides and blocks per
+impression, and median time from request to display. For interleaving the client measures diversity
+and recency on each filtered ranking before the draft. It pairs full pages of the same size at the
+same positions in both rankings, using the same cutoff for recent posts. It omits unpaired pages
+and marks these measures unavailable if there is no full pair. The client measures hides, blocks
+and load times on displayed posts, attributing each to the ranker that supplied the post.
 
 The metrics, decision rule and duration are fixed before each test starts. Home `best` can become
 the default only for the version and consent level where the hosted split test shows it beats

@@ -100,8 +100,7 @@ Sponsorship stays in the response and is never written into posts or community r
 
 `cursor` is opaque and `null` on the last page. It pins the ranking that produced the first page,
 so later pages continue the same order while scores move and an infinite feed neither repeats nor
-skips posts. A provider may expire old rankings; a client that receives `expired_cursor` starts again
-from the first page, skipping posts it already shows, or stops paging.
+skips posts. A provider may expire old rankings. The recovery rules below cover `expired_cursor`.
 
 `coverage` is optional provenance: how many communities and candidate posts the ranking drew from,
 and when the provider last observed their vote counts. It lets a client or reader judge freshness;
@@ -112,14 +111,20 @@ it is not a completeness claim about the network.
 A non-2xx status carries a body of the form `{ "error": { "code": "...", "message": "..." } }`. v0
 uses `invalid_request` (400), `unknown_algorithm` (400), `unsupported_scope` (400), `invalid_cursor`
 (400), `expired_cursor` (410) and `not_ready` (503, the provider has not sampled its candidates
-yet). If the first page fails, with any error, a timeout or an unreachable provider, Seedit shows
-its `hot` feed with a visible notice. Seedit drops items whose verified community is not on its own
-`/s/all` list, and the `hot` fallback reads that same list, so both draw from one set even when the
-provider's candidates cover more communities. Once the feed has loaded, Seedit keeps the posts it
-already shows. It retries a later page a few times after a network failure, a timeout, a 408 or 429,
-or any 5xx status, including `not_ready` and proxy errors without a JSON body; starts again from the
-first page after `expired_cursor`, as described above; and ends the feed where it is after any other
-4xx error or once the retries run out.
+yet).
+
+If the initial load fails for any reason, including a timeout or an unreachable provider, Seedit
+shows its `hot` feed with a visible notice. Seedit drops items whose verified community is outside
+its own `/s/all` list, and the fallback reads that same list.
+
+Once the feed has loaded, Seedit keeps the posts already shown. The same paging rules apply to
+page one during a restart, so a 503 on that request triggers a retry.
+
+- On `expired_cursor` for a request with a cursor, restart without the cursor and skip posts
+  already shown. Stop paging if another cursor expires before the restart adds any new posts.
+- On a network failure, timeout, 408, 429 or any 5xx status, retry the same request a limited
+  number of times. This includes `not_ready` and proxy errors without a JSON body.
+- On any other failure or once retries run out, stop paging and keep the feed in place.
 
 ## Not in v0
 
