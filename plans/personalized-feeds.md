@@ -32,8 +32,8 @@ Home differs from `/s/all` in one way that drives the rest of this plan: the pro
 what to rank, and the subscription list is personal context. Home `best` is therefore opt-in twice.
 The user first chooses a provider, as for `/s/all`. The first time they open Home `best`, the client
 asks whether to share their subscriptions with that provider, and nothing is sent until they agree.
-Without that agreement, or when the provider fails, Home `best` shows the `hot` feed for the same
-communities with a notice, as `/s/all` does.
+Without that agreement, or if the initial load fails, Home `best` shows the `hot` feed for all
+subscriptions with a notice. It follows v0's rules for empty pages and later failures.
 
 The request keeps the algorithm name `best` and adds a `home` scope. Personal terms in the score make
 it a new version of `best`, and the version is shown with the feed, as in v0.
@@ -105,16 +105,17 @@ manifest as the provider's statement, not as a guarantee. Whether data already u
 is removed when the user deletes their history is part of that statement, and a provider that does
 not retrain after deletion has to say so before the user opts in.
 
-Ending the trade works the same way at every level. Moving down a level stops sending at once. At
-the hosted level, moving down also sends a deletion request to the provider. The client shows the
-deletion as pending and retries until the provider confirms it, keeping the ID and secret until
-then, since nothing else can delete that history. Switching providers offers the same deletion at
-the old provider.
+Moving down a level immediately stops sharing data the new level excludes. Downgrading from
+Hosted history requests deletion automatically. Switching providers offers deletion at the old
+provider. In both cases the client discards unsent batches for the old enrollment. It shows each
+pending deletion and retries it with the original provider, ID and secret until confirmed. It
+reserves those credentials for that deletion alone and then forgets them.
 
-The hosted level uses an ID that the client generates at random for each provider. It is not derived
-from the user's signing key or address, so the history is not attached to their public identity and
-two providers cannot match their records by ID. This is pseudonymity, not anonymity: an IP address
-and a subscription list can still identify a user, and the consent screen should not claim more.
+The client generates a fresh random ID and secret for each enrollment, even if a deletion at that
+provider is still pending. Rejoining leaves those retries intact and starts a new history with
+events collected since the new opt-in. The ID is independent of the user's signing key and
+address. Providers cannot match histories by ID, but an IP address and a subscription list can
+still identify a user. The consent screen should explain that limit.
 
 Raw impressions and actions stay on the device, in the client's local storage, kept for a rolling
 window (90 days to start) with a control to clear them. They leave the device only at the hosted
@@ -192,7 +193,9 @@ The hosted level adds three endpoints, all keyed by the provider-specific ID and
 a secret the client holds for that ID. `POST /v1/events` takes batches of impressions and actions,
 `GET /v1/me/export` returns what the provider holds, and `DELETE /v1/me` deletes it. At this level
 `POST /v1/skeleton` also carries the ID, as `context.id`, with the secret in the `Authorization`
-header, so the provider can rank with the history it holds for that ID.
+header, so the provider can rank with the history it holds for that ID. Repeating a deletion
+after a lost response succeeds even if the history is already gone. Late event batches for a
+deleted ID cannot recreate its history.
 
 ## 5. Pipeline
 
@@ -207,8 +210,8 @@ separate scope, added later, and is not mixed into Home at first. Hydration atta
 and their recent change, age, community, and author, and joins the request's summary. Filters before
 scoring exclude replies and posts that are removed, deleted, pending, rejected or older than the
 window. They also exclude communities and authors the summary hides. At the hosted level they drop
-posts the user hid or has already seen. Below that level neither per-post hides nor a seen list
-leave the device, so the client skips those posts itself, after the provider's order.
+posts the hosted history records as hidden or seen. Below that level neither per-post hides nor
+a seen list leave the device.
 
 The first scorer starts with `best` v1's score. When the request includes a summary, it adds
 community and author affinity for posts that passed the filters. Without a summary both terms are
@@ -218,7 +221,9 @@ reranker. It reorders posts only within a page, so across pages the order stays 
 a cursor can mark its place by score (section 4); a post pushed down by diversity can move to the
 end of its page but not to a later one. The client independently checks each post and its latest
 moderation and edit state as in v0. It excludes posts outside the user's subscriptions and
-applies the user's blocks and content filters.
+applies the user's blocks and content filters. At every level it checks local hides and impressions
+before adding posts, so a refresh cannot bring back posts while an event batch is pending.
+Hiding a post removes it immediately. Recording an impression leaves the current row in place.
 
 The learned scorer comes once there is enough consented data, and only from the hosted level. It
 predicts several actions for each candidate (upvote, reply, open, long dwell, hide) and combines them

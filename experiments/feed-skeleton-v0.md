@@ -113,15 +113,21 @@ uses `invalid_request` (400), `unknown_algorithm` (400), `unsupported_scope` (40
 (400), `expired_cursor` (410) and `not_ready` (503, the provider has not sampled its candidates
 yet).
 
-If the initial load fails for any reason, including a timeout or an unreachable provider, Seedit
-shows its `hot` feed with a visible notice. Seedit drops items whose verified community is outside
-its own `/s/all` list, and the fallback reads that same list.
+Seedit considers the initial load complete only when it displays a verified post. It drops items
+outside its own `/s/all` list and gives each page a bounded time to load and verify its posts. If
+none survive verification and local filters, Seedit follows the cursor automatically for up to
+three more pages. If it runs out of pages, reaches that limit without a displayable post or a
+page request fails during the initial load, it shows `hot` from the same list with a visible notice.
+Late results from the abandoned load cannot replace the fallback.
 
 Once the feed has loaded, Seedit keeps the posts already shown. The same paging rules apply to
 page one during a restart, so a 503 on that request triggers a retry.
 
+- If a page adds no new displayable posts, follow the cursor for up to three more pages, then
+  stop if there is still nothing new.
 - On `expired_cursor` for a request with a cursor, restart without the cursor and skip posts
-  already shown. Stop paging if another cursor expires before the restart adds any new posts.
+  already shown. Allow one extra page per page already shown to get past duplicates. Stop paging
+  if another cursor expires before the restart adds any new posts.
 - On a network failure, timeout, 408, 429 or any 5xx status, retry the same request a limited
   number of times. This includes `not_ready` and proxy errors without a JSON body.
 - On any other failure or once retries run out, stop paging and keep the feed in place.
