@@ -221,9 +221,15 @@ reranker. It reorders posts only within a page, so across pages the order stays 
 a cursor can mark its place by score (section 4); a post pushed down by diversity can move to the
 end of its page but not to a later one. The client independently checks each post and its latest
 moderation and edit state as in v0. It excludes posts outside the user's subscriptions and
-applies the user's blocks and content filters. At every level it checks local hides and impressions
-before adding posts, so a refresh cannot bring back posts while an event batch is pending.
-Hiding a post removes it immediately. Recording an impression leaves the current row in place.
+applies the user's blocks and content filters. At every level, hidden posts disappear immediately
+and stay excluded until the user unhides them. The client skips CIDs already displayed in the
+current feed, including across cursor restarts.
+
+At Subscriptions and Signals a fresh load can show posts seen in earlier feeds. Past impressions
+alone cannot empty the first pages and trigger a fallback to `hot`. With Hosted history the client
+also skips posts seen locally while the provider catches up with event batches. Recording an
+impression leaves the current row in place. A split test uses the filtering rules of the level
+being tested.
 
 The learned scorer comes once there is enough consented data, and only from the hosted level. It
 predicts several actions for each candidate (upvote, reply, open, long dwell, hide) and combines them
