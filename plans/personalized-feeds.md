@@ -105,15 +105,21 @@ manifest as the provider's statement, not as a guarantee. Whether data already u
 is removed when the user deletes their history is part of that statement, and a provider that does
 not retrain after deletion has to say so before the user opts in.
 
-Moving down a level immediately stops sharing data the new level excludes. Downgrading from
-Hosted history requests deletion automatically. Switching providers offers deletion at the old
-provider. In both cases the client discards unsent batches for the old enrollment. It shows each
-pending deletion and retries it with the original provider, ID and secret until confirmed. It
-reserves those credentials for that deletion alone and then forgets them.
+Moving down a level immediately stops sharing data the new level excludes. Leaving Hosted history
+ends participation in its tests and discards unsent batches. A downgrade requests deletion
+automatically. When switching providers, the user can delete the old history or keep it. Keeping
+it still withdraws the user from any active split test as described in section 6.
 
-The client generates a fresh random ID and secret for each enrollment, even if a deletion at that
-provider is still pending. Rejoining leaves those retries intact and starts a new history with
-events collected since the new opt-in. The ID is independent of the user's signing key and
+The settings screen lists each retained history by provider and enrollment date. The client
+keeps its ID and secret on the device so the user can export or delete it later, even while
+another provider is selected. After test withdrawal, only those user-requested operations use
+the retained credentials. The client never resumes uploads under an old enrollment.
+Once deletion starts, the client marks that history pending and uses its credentials only to
+retry deletion at the original provider. It forgets them when that provider confirms deletion.
+
+The client generates a fresh random ID and secret for each hosted enrollment, even if the same
+provider still holds an earlier history. Rejoining leaves pending deletions intact and starts a
+new history with events collected since the new opt-in. The ID is independent of the signing key and
 address. Providers cannot match histories by ID, but an IP address and a subscription list can
 still identify a user. The consent screen should explain that limit.
 
